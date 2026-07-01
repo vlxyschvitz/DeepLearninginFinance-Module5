@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 5 · Stock Timing Strategies With Memory Under Modern Recurrent Neural Networks | Deep Learning in Finance</title>
+<meta name="description" content="Interactive Module 5: GRUs and LSTMs, applying LSTMs to Bitcoin price prediction, deep and bidirectional LSTM architectures, and where bidirectional processing helps versus leaks the future.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Sora:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0c10;
+    --bg-panel:#12151b;
+    --bg-panel-2:#161a21;
+    --border:#242a33;
+    --border-soft:#1b2029;
+    --text:#e7eaee;
+    --text-dim:#8891a0;
+    --text-faint:#5b6373;
+    --teal:#17d9a3;
+    --teal-dim:rgba(23,217,163,.14);
+    --red:#ff5d5d;
+    --red-dim:rgba(255,93,93,.14);
+    --blue:#6f8cff;
+    --blue-dim:rgba(111,140,255,.14);
+    --amber:#f2b632;
+    --amber-dim:rgba(242,182,50,.14);
+    --radius:14px;
+    --shell:860px;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Sora',sans-serif;
+    --mono:'IBM Plex Mono',monospace;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;}
+  html{background:var(--bg);}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(111,140,255,.08) 1px, transparent 0) 0 0/28px 28px,
+      var(--bg);
+    color:var(--text);
+    font-family:var(--body);
+    font-size:16px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:var(--display);
+    font-weight:600;
+    line-height:1.2;
+    letter-spacing:-0.01em;
+    margin:0 0 .5em;
+    color:#fff;
+  }
+  p{margin:0 0 1em;color:var(--text-dim);}
+  a{color:inherit;}
+  ul{color:var(--text-dim);}
+  button{font-family:inherit;}
+  ::selection{background:var(--teal-dim);color:var(--teal);}
+
+  /* ---------- layout shells ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px max(20px, calc((100% - var(--shell)) / 2));
+    background:rgba(10,12,16,.82);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border-soft);
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    font-family:var(--display);font-weight:600;font-size:.95rem;
+    text-decoration:none;color:var(--text);letter-spacing:.01em;
+  }
+  .brand-mark{
+    width:28px;height:28px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    color:#05070a;font-family:var(--mono);font-weight:600;font-size:.95rem;
+  }
+  .topbar-progress{
+    font-family:var(--mono);font-size:.78rem;color:var(--text-faint);
+    border:1px solid var(--border);padding:5px 10px;border-radius:999px;
+  }
+
+  .hero{max-width:var(--shell);margin:0 auto;padding:56px 20px 8px;}
+  .lesson-shell{max-width:var(--shell);margin:0 auto;padding:32px 20px 80px;}
+
+  .eyebrow{
+    font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--teal);margin:0 0 14px;
+  }
+  .hero h1{font-size:clamp(1.7rem,4vw,2.5rem);max-width:22ch;}
+  .hero-sub{font-size:1.02rem;max-width:58ch;}
+
+  .back-link{
+    display:inline-block;text-decoration:none;color:var(--text-faint);
+    font-family:var(--mono);font-size:.82rem;margin-bottom:22px;
+  }
+  .back-link:hover{color:var(--blue);}
+
+  /* ---------- progress bar ---------- */
+  .progress-track{
+    width:100%;height:6px;border-radius:999px;background:var(--bg-panel-2);
+    border:1px solid var(--border-soft);overflow:hidden;margin:22px 0 8px;
+  }
+  .progress-fill{
+    height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--blue),var(--teal));
+    transition:width .4s ease;
+  }
+  .progress-label{font-family:var(--mono);font-size:.8rem;color:var(--text-faint);margin:0 0 40px;}
+
+  /* ---------- network / lesson chain (signature element) ---------- */
+  .network{max-width:var(--shell);margin:0 auto;padding:0 20px 64px;display:flex;flex-direction:column;align-items:stretch;}
+  .net-node{display:flex;align-items:center;gap:18px;text-decoration:none;color:inherit;}
+  .net-endpoint{gap:14px;padding:2px 0;}
+  .net-endpoint span{font-family:var(--mono);font-size:.78rem;color:var(--text-faint);letter-spacing:.02em;}
+  .net-dot.io{
+    width:20px;height:20px;border-radius:50%;
+    border:2px solid var(--border);background:var(--bg-panel);
+    flex:none;
+  }
+  .net-dot.io.out{border-color:var(--amber);box-shadow:0 0 10px rgba(242,182,50,.35);}
+  .net-line{position:relative;width:2px;height:34px;margin-left:27px;
+    background:linear-gradient(to bottom,var(--border),var(--blue-dim),var(--border));
+  }
+  .net-pulse{
+    position:absolute;left:50%;top:-4px;transform:translateX(-50%);
+    width:7px;height:7px;border-radius:50%;background:var(--blue);
+    box-shadow:0 0 8px var(--blue);
+    animation:pulseDown 2.6s linear infinite;
+  }
+  @keyframes pulseDown{
+    0%{top:-4px;opacity:0;}
+    12%{opacity:1;}
+    88%{opacity:1;}
+    100%{top:100%;opacity:0;}
+  }
+  @media (prefers-reduced-motion: reduce){ .net-pulse{animation:none;opacity:.55;} }
+
+  .lesson-node{
+    background:var(--bg-panel);border:1px solid var(--border);border-radius:16px;
+    padding:18px;transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .lesson-node:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35);}
+  .net-dot.neuron{
+    width:56px;height:56px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-weight:600;font-size:1rem;
+    border:2px solid var(--blue);color:var(--blue);background:rgba(111,140,255,.06);
+  }
+  .lesson-node.is-complete .net-dot.neuron{
+    border-color:var(--teal);color:#05100c;background:var(--teal);box-shadow:0 0 16px rgba(23,217,163,.4);
+  }
+  .lesson-node-body h3{font-size:1.08rem;margin:2px 0 4px;}
+  .lesson-node-tag{
+    display:block;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--amber);margin-bottom:4px;
+  }
+  .lesson-node-body p{margin:0;font-size:.88rem;color:var(--text-faint);}
+
+  .site-footer{
+    max-width:var(--shell);margin:0 auto;padding:24px 20px 60px;
+    font-family:var(--mono);font-size:.76rem;color:var(--text-faint);
+    border-top:1px solid var(--border-soft);
+  }
+
+  /* ---------- lesson content typography ---------- */
+  .lesson-content{margin-top:8px;}
+  .lesson-content h2{font-size:1.4rem;margin-top:2.2em;}
+  .lesson-content h2:first-child{margin-top:0;}
+  .lesson-content h3{font-size:1.08rem;margin-top:1.6em;color:var(--text);}
+  .lesson-content p{font-size:1rem;}
+  .lesson-content ul,.lesson-content ol{padding-left:1.2em;margin:0 0 1.2em;}
+  .lesson-content li{margin-bottom:.45em;}
+  .lesson-content strong{color:var(--text);}
+  .lesson-content code{font-family:var(--mono);font-size:.86em;background:var(--bg-panel-2);padding:.1em .4em;border-radius:5px;color:var(--teal);}
+
+  .callout{
+    border:1px solid var(--border);border-left:3px solid var(--blue);
+    background:var(--bg-panel);border-radius:0 10px 10px 0;
+    padding:16px 18px;margin:22px 0;font-size:.94rem;
+  }
+  .callout p:last-child{margin-bottom:0;}
+  .callout-title{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--blue);margin-bottom:6px;display:block;
+  }
+  .callout.warn{border-left-color:var(--amber);}
+  .callout.warn .callout-title{color:var(--amber);}
+  .callout.danger{border-left-color:var(--red);}
+  .callout.danger .callout-title{color:var(--red);}
+
+  /* ---------- interactive panels ---------- */
+  .panel{
+    background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px 22px 24px;margin:28px 0;
+  }
+  .panel-kicker{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);
+  }
+  .panel-head h4{font-size:1.05rem;margin:6px 0 4px;}
+  .panel-head p{font-size:.88rem;margin-bottom:18px;}
+
+  .slider-row{display:grid;grid-template-columns:170px 1fr 90px;align-items:center;gap:12px;margin-bottom:12px;}
+  .slider-row label{font-size:.84rem;color:var(--text-dim);}
+  .slider-row input[type="range"]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;
+    background:var(--bg-panel-2);border:1px solid var(--border);
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--teal);cursor:pointer;border:2px solid #05100c;
+  }
+  .slider-row input[type="range"]::-moz-range-thumb{
+    width:13px;height:13px;border-radius:50%;background:var(--teal);border:2px solid #05100c;cursor:pointer;
+  }
+  .slider-val{font-family:var(--mono);font-size:.82rem;color:var(--text-dim);text-align:right;}
+  select{
+    background:var(--bg-panel-2);color:var(--text);border:1px solid var(--border);
+    border-radius:8px;padding:7px 10px;font-family:var(--mono);font-size:.84rem;width:100%;
+  }
+
+  .calc-readout{display:flex;gap:26px;flex-wrap:wrap;margin:18px 0;padding:14px 16px;
+    background:var(--bg-panel-2);border:1px solid var(--border-soft);border-radius:10px;}
+  .readout-label{display:block;font-family:var(--mono);font-size:.7rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:.04em;}
+  .readout-value{display:block;font-family:var(--mono);font-size:1.3rem;color:var(--teal);margin-top:2px;}
+
+  canvas{max-width:100%;height:auto;display:block;border-radius:10px;background:var(--bg-panel-2);border:1px solid var(--border-soft);}
+
+  svg.scatter{width:100%;height:auto;background:var(--bg-panel-2);border:1px solid var(--border-soft);border-radius:10px;}
+  .legend{display:flex;gap:16px;margin-top:10px;font-size:.8rem;color:var(--text-faint);flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
+  @media (max-width:640px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat-box{background:var(--bg-panel-2);border:1px solid var(--border-soft);border-radius:10px;padding:10px 12px;text-align:center;}
+  .stat-box .n{font-family:var(--mono);font-size:1.2rem;color:var(--text);}
+  .stat-box .l{font-size:.72rem;color:var(--text-faint);}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:10px 18px;border-radius:9px;border:1px solid var(--border);
+    background:var(--bg-panel-2);color:var(--text);font-family:var(--mono);font-size:.84rem;
+    cursor:pointer;text-decoration:none;transition:all .15s ease;
+  }
+  .btn:hover{border-color:var(--blue);color:var(--blue);}
+  .btn-primary{background:var(--teal);color:#05100c;border-color:var(--teal);font-weight:600;}
+  .btn-primary:hover{color:#05100c;opacity:.88;border-color:var(--teal);}
+  .btn-complete{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+  .btn-ghost{background:transparent;}
+  .btn-small{padding:6px 12px;font-size:.76rem;}
+
+  /* ---------- tabs / code ---------- */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+  .tab-btn{
+    padding:8px 14px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg-panel-2);color:var(--text-dim);font-family:var(--mono);font-size:.8rem;cursor:pointer;
+  }
+  .tab-btn.active{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  .code-wrap{position:relative;}
+  pre.code-block{
+    background:#0c0e13;border:1px solid var(--border-soft);border-radius:10px;
+    padding:18px 16px;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.6;color:#c8d0dd;
+  }
+  .copy-btn{position:absolute;top:10px;right:10px;}
+
+  table.compare{width:100%;border-collapse:collapse;margin:18px 0;font-size:.86rem;}
+  table.compare th,table.compare td{border:1px solid var(--border-soft);padding:10px 12px;text-align:left;vertical-align:top;}
+  table.compare th{background:var(--bg-panel-2);font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-faint);}
+  table.compare td{color:var(--text-dim);}
+
+  /* ---------- quiz ---------- */
+  .quiz-section{margin-top:52px;padding-top:32px;border-top:1px solid var(--border-soft);}
+  .quiz-q{margin-bottom:26px;}
+  .quiz-question{font-family:var(--display);font-weight:600;color:var(--text);font-size:.98rem;margin-bottom:12px;}
+  .quiz-options{display:flex;flex-direction:column;gap:8px;}
+  .quiz-option{
+    text-align:left;padding:11px 14px;border-radius:9px;border:1px solid var(--border);
+    background:var(--bg-panel);color:var(--text-dim);font-family:var(--body);font-size:.9rem;cursor:pointer;
+  }
+  .quiz-option:hover{border-color:var(--blue);}
+  .quiz-q.answered .quiz-option{cursor:default;}
+  .quiz-q.answered .quiz-option:hover{border-color:var(--border);}
+  .quiz-option.correct{border-color:var(--teal);background:var(--teal-dim);color:var(--teal);}
+  .quiz-option.incorrect{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-explain{font-size:.86rem;margin-top:10px;padding:10px 12px;background:var(--bg-panel-2);border-radius:8px;color:var(--text-dim);}
+
+  /* ---------- lesson footer nav ---------- */
+  .lesson-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:44px;padding-top:24px;border-top:1px solid var(--border-soft);}
+  .lesson-nav-arrows{display:flex;gap:10px;}
+
+  /* ---------- shared pairwise-matrix grid ---------- */
+  .conv-grid{display:grid;gap:4px;}
+  .conv-cell{
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:.68rem;border-radius:6px;border:1px solid var(--border-soft);
+    background:var(--bg-panel-2);color:var(--text-dim);
+  }
+
+  /* ---------- toggle switch ---------- */
+  .toggle-row{display:flex;align-items:center;gap:10px;margin:14px 0;}
+  .toggle-switch{position:relative;width:42px;height:24px;border-radius:999px;background:var(--bg-panel-2);border:1px solid var(--border);cursor:pointer;flex:none;}
+  .toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--text-faint);transition:all .15s ease;}
+  .toggle-switch.on{background:var(--teal-dim);border-color:var(--teal);}
+  .toggle-switch.on::after{left:20px;background:var(--teal);}
+
+  /* ---------- gate / cell chain ---------- */
+  .chain-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono);font-size:.74rem;margin:16px 0;}
+  .chain-node{padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-panel-2);color:var(--teal);}
+  .chain-arrow{color:var(--text-faint);}
+
+  @media (max-width:640px){
+    .slider-row{grid-template-columns:1fr;}
+    .slider-val{text-align:left;}
+    .stat-grid{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<!-- ============ LESSON CONTENT TEMPLATES ============ -->
+<template id="tpl-lesson-1">
+  <h2>Gates: how LSTM decides what to remember</h2>
+  <p>Module 4 introduced <strong>LSTM</strong> and <strong>GRU</strong> as drop-in fixes for a vanilla RNN's vanishing-gradient problem, without opening up what happens inside the cell. An LSTM carries two signals forward at every timestep: the hidden state <code>ht</code> (same role as before) and a separate <strong>cell state</strong> <code>ct</code> that behaves like a conveyor belt for longer-range information. Three gates — vectors of values between 0 and 1, each produced by its own sigmoid layer — control what happens to that belt:</p>
+  <ul>
+    <li><strong>Forget gate ft</strong> — how much of the previous cell state <code>c(t-1)</code> survives into this step.</li>
+    <li><strong>Input gate it</strong> — how much of a new candidate value <code>c&#771;t</code> gets written in.</li>
+    <li><strong>Output gate ot</strong> — how much of the updated cell state is exposed as the hidden state <code>ht</code>.</li>
+  </ul>
+  <p>The cell state update is an additive blend: <code>ct = ft&sdot;c(t-1) + it&sdot;c&#771;t</code>. That is the key difference from the vanilla recurrence <code>ht = f(Wx&middot;xt + Wh&middot;h(t-1))</code>, which repeatedly <em>multiplies</em> by the same weight. The gradient of a sum with respect to either term is just 1 — so when the forget gate sits close to 1, information can flow back across many timesteps almost unchanged, instead of being multiplied down toward zero step after step.</p>
+
+  <h3>GRU: fewer gates, same idea</h3>
+  <p>A <strong>GRU</strong> reaches for the same additive-memory trick with a leaner mechanism. It merges the cell state and hidden state into a single state, and replaces LSTM's three gates with two: a <strong>reset gate</strong> (how much of the past hidden state to ignore when forming a new candidate) and an <strong>update gate</strong> (which blends the old hidden state with the new candidate — doing the combined job of LSTM's forget and input gates in one step). Fewer gates means fewer parameters and slightly cheaper training, often for comparable accuracy, which is why Module 4 already treated the two as near-interchangeable Keras layers.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Try it</span>
+      <h4>Cell state memory tracker</h4>
+      <p>Edit the six candidate values the cell would like to write in, then adjust the forget and input gates to see how much of the past the cell state actually keeps — compared to a plain overwrite with no gating at all.</p>
+    </div>
+    <div id="l1-candidates"></div>
+    <div class="slider-row"><label for="l1-forget">Forget gate f<sub>t</sub></label><input type="range" id="l1-forget" min="0" max="1" step="0.01" value="0.85"><span class="slider-val" id="l1-forgetv">0.85</span></div>
+    <div class="slider-row"><label for="l1-input">Input gate i<sub>t</sub></label><input type="range" id="l1-input" min="0" max="1" step="0.01" value="0.5"><span class="slider-val" id="l1-inputv">0.50</span></div>
+    <canvas id="l1-canvas" width="640" height="200"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:#17d9a3"></span>LSTM-style cell state c<sub>t</sub></span>
+      <span><span class="dot" style="background:#6f8cff"></span>No memory — plain overwrite each step</span>
+    </div>
+    <div class="calc-readout">
+      <div><span class="readout-label">Final cell state</span><span class="readout-value" id="l1-cellval">&ndash;</span></div>
+      <div><span class="readout-label">Approx. memory horizon</span><span class="readout-value" id="l1-horizon">&ndash;</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <span class="callout-title">Key idea</span>
+    <p>Push the forget gate near 1 and the teal line barely reacts to any single candidate value — the cell is averaging over a long history. Push it toward 0 and the teal line collapses onto the blue "no memory" line, since almost nothing survives from one step to the next. The approximate memory horizon, <code>1/(1-ft)</code> steps, is a rough rule of thumb for how far back a constant forget gate lets information reach.</p>
+  </div>
+
+  <table class="compare">
+    <tr><th>Aspect</th><th>LSTM</th><th>GRU</th></tr>
+    <tr><td>Gates</td><td>3 — forget, input, output</td><td>2 — reset, update</td></tr>
+    <tr><td>State carried forward</td><td>Cell state <code>ct</code> and hidden state <code>ht</code>, kept separate</td><td>A single hidden state, no separate cell state</td></tr>
+    <tr><td>Relative parameter count</td><td>More — an extra gate and a wider state</td><td>Fewer — roughly 25% less for the same unit count</td></tr>
+    <tr><td>Typical trade-off</td><td>Slightly more expressive on some tasks</td><td>Cheaper and faster to train, often competitive accuracy</td></tr>
+  </table>
+</template>
+
+<template id="tpl-lesson-2">
+  <h2>Why Bitcoin isn't just another price series</h2>
+  <p>An LSTM doesn't know or care whether its ticks come from a blue-chip stock or a cryptocurrency, but BTC's data has habits that punish a careless setup: it trades continuously, with no clean daily open or close; its volatility clusters and can run several times higher than a large-cap equity's; and it has passed through multiple regime changes — bull runs, crashes, sideways chop — that can make a model trained on one era's typical daily move fail badly in the next.</p>
+
+  <h3>The naive-persistence trap</h3>
+  <p>Because a single day's move is usually small next to the price level itself, the <strong>naive-persistence baseline</strong> — predict that tomorrow's price equals today's price — often achieves a deceptively low RMSE when the target is the raw price. A model can beat that baseline on RMSE while still having zero real skill at the one thing a trading strategy usually needs: predicting <em>direction</em>. Two habits guard against this trap: predict <strong>returns</strong> (or log-returns) rather than raw price levels, since differencing strips away most of the trivial "tomorrow &asymp; today" structure the model would otherwise coast on — and always report a directional-accuracy metric alongside any error metric, not RMSE alone.</p>
+
+  <h3>Walk-forward validation</h3>
+  <p>Standard shuffled k-fold cross-validation trains on data from every part of the timeline at once, which for a time series means training on the future to predict the past — the same look-ahead bias problem from earlier modules, now hiding inside the evaluation procedure itself. <strong>Walk-forward validation</strong> instead slides a training window forward through time, always testing on the block that immediately follows it, then rolls the whole window forward and repeats.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Try it</span>
+      <h4>Naive baseline vs. a model with real skill</h4>
+      <p>Adjust BTC's daily volatility and a "model skill" dial — 0% is pure naive persistence, 100% is perfect foresight of tomorrow's move — and watch RMSE and directional accuracy respond.</p>
+    </div>
+    <div class="slider-row"><label for="l2-vol">Daily volatility</label><input type="range" id="l2-vol" min="0.5" max="8" step="0.5" value="3"><span class="slider-val" id="l2-volv">3.0%</span></div>
+    <div class="slider-row"><label for="l2-skill">Model skill</label><input type="range" id="l2-skill" min="0" max="1" step="0.01" value="0.3"><span class="slider-val" id="l2-skillv">30%</span></div>
+    <canvas id="l2-canvas" width="640" height="220"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:#8891a0"></span>Actual synthetic BTC price</span>
+      <span><span class="dot" style="background:#6f8cff"></span>Naive persistence forecast</span>
+      <span><span class="dot" style="background:#17d9a3"></span>Model forecast</span>
+    </div>
+    <div class="calc-readout">
+      <div><span class="readout-label">RMSE — naive</span><span class="readout-value" id="l2-rmse-naive">&ndash;</span></div>
+      <div><span class="readout-label">RMSE — model</span><span class="readout-value" id="l2-rmse-model">&ndash;</span></div>
+      <div><span class="readout-label">Model direction accuracy</span><span class="readout-value" id="l2-diracc">&ndash;</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Reference</span>
+      <h4>Walk-forward validation folds</h4>
+      <p>Set a training-window size and a step size to see how folds tile across a 100-day timeline, and compare a rolling (fixed-size) window against an expanding one.</p>
+    </div>
+    <div class="slider-row"><label for="l2-trainsize">Training window size</label><input type="range" id="l2-trainsize" min="10" max="70" step="5" value="30"><span class="slider-val" id="l2-trainsizev">30</span></div>
+    <div class="slider-row"><label for="l2-stepsize">Step / test size</label><input type="range" id="l2-stepsize" min="5" max="25" step="5" value="10"><span class="slider-val" id="l2-stepsizev">10</span></div>
+    <div class="toggle-row">
+      <div class="toggle-switch" id="l2-fold-toggle"></div>
+      <span id="l2-fold-label" style="font-size:.86rem;color:var(--text-dim);">Window: rolling</span>
+    </div>
+    <svg class="scatter" id="l2-fold-svg" viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="legend">
+      <span><span class="dot" style="background:#6f8cff"></span>Train</span>
+      <span><span class="dot" style="background:#f2b632"></span>Test</span>
+    </div>
+    <div class="calc-readout">
+      <div><span class="readout-label">Number of folds</span><span class="readout-value" id="l2-nfolds">&ndash;</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-lesson-3">
+  <h2>Going deeper: stacking recurrent layers</h2>
+  <p>Just as stacking convolutional layers builds increasingly abstract spatial features, stacking LSTM layers lets each successive layer operate on the temporal patterns the layer below it already extracted, instead of working from raw inputs directly. As in Module 4, every stacked layer except the last needs <code>return_sequences=True</code>, since the next layer needs a full sequence of outputs to process, not a single summary vector.</p>
+
+  <h3>The cost of depth</h3>
+  <p>Depth doesn't come free. The vanishing/exploding gradient problem from backpropagation through time now compounds across both timesteps <em>and</em> layers, so deep stacks can be genuinely harder to train than a single wide layer. <code>dropout</code> and <code>recurrent_dropout</code> are the usual regularizers — the former zeroes out a fraction of the input connections, the latter a fraction of the recurrent connections — and training simply takes longer as depth grows.</p>
+
+  <h3>Bidirectional layers: reading a sequence both ways</h3>
+  <p>A <strong>Bidirectional</strong> wrapper runs two independent recurrent layers over the same input window: one reading it left-to-right ("forward"), the other reading the same window right-to-left ("backward"), with their outputs concatenated at every timestep. Because both directions only ever see the fixed input window — never anything beyond it — this isn't automatically cheating. Lesson 4 looks more closely at exactly where that boundary sits, since it's an easy place to make a mistake.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Try it</span>
+      <h4>Layer depth &amp; direction explorer</h4>
+      <p>Stack between one and three LSTM layers (32 units each) and toggle bidirectional processing to see how the architecture diagram and parameter count change.</p>
+    </div>
+    <div class="slider-row"><label for="l3-depth">Stacked LSTM layers</label><input type="range" id="l3-depth" min="1" max="3" step="1" value="1"><span class="slider-val" id="l3-depthv">1</span></div>
+    <div class="toggle-row">
+      <div class="toggle-switch" id="l3-bidir-toggle"></div>
+      <span id="l3-bidir-label" style="font-size:.86rem;color:var(--text-dim);">Bidirectional: off</span>
+    </div>
+    <div id="l3-diagram"></div>
+    <div class="calc-readout">
+      <div><span class="readout-label">Total parameters</span><span class="readout-value" id="l3-total-params">&ndash;</span></div>
+      <div><span class="readout-label">Final Dense(1) parameters</span><span class="readout-value" id="l3-dense-params">&ndash;</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Reference</span>
+      <h4>Keras patterns</h4>
+      <p>Bidirectional is a wrapper, not a separate layer type — it can wrap a single LSTM or be stacked just like a regular one.</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="stacked" type="button">Stacked</button>
+      <button class="tab-btn" data-tab="bidir" type="button">Bidirectional</button>
+      <button class="tab-btn" data-tab="deepbidir" type="button">Deep Bidirectional</button>
+    </div>
+    <div class="tab-panel active" data-panel="stacked">
+      <div class="code-wrap">
+        <button class="btn btn-small copy-btn" data-copy-target="l3-code-stacked" type="button">Copy</button>
+        <pre class="code-block"><code id="l3-code-stacked"></code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="bidir">
+      <div class="code-wrap">
+        <button class="btn btn-small copy-btn" data-copy-target="l3-code-bidir" type="button">Copy</button>
+        <pre class="code-block"><code id="l3-code-bidir"></code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" data-panel="deepbidir">
+      <p>Wrap every stacked layer the same way; only the last one drops <code>return_sequences</code>.</p>
+      <div class="code-wrap">
+        <button class="btn btn-small copy-btn" data-copy-target="l3-code-deepbidir" type="button">Copy</button>
+        <pre class="code-block"><code id="l3-code-deepbidir"></code></pre>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-lesson-4">
+  <h2>Does bidirectional processing leak the future?</h2>
+  <p>A Bidirectional LSTM applied inside a fixed, already-observed lookback window is not automatically a case of look-ahead bias. Both its forward and backward passes only ever read timesteps that are already part of the input window — data you would already have in hand at prediction time. The backward pass reading "later" parts of the window is not the same as reading the target you are trying to predict, or anything beyond it.</p>
+
+  <h3>Where the line actually sits</h3>
+  <p>The boundary that matters is the edge of the window itself. A correctly built training example uses days <code>t-lookback</code> through <code>t-1</code> as input and day <code>t</code> as the target — bidirectional or not, the model never touches day <code>t</code> while forming its prediction. Real leakage creeps in elsewhere: a centered rolling average computed using days both before <em>and after</em> the point being predicted, a scaler fit on the full dataset (Module 4's leakage problem again), or a window that was accidentally built one day too wide so it swallows the target itself.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Try it</span>
+      <h4>Window boundary checker</h4>
+      <p>Slide the lookback window across the series and see the target day highlighted outside it. Then flip the toggle to see what an incorrectly built window — one that reaches into the target day — looks like.</p>
+    </div>
+    <div class="slider-row"><label for="l4-lookback">Lookback window</label><input type="range" id="l4-lookback" min="3" max="15" step="1" value="6"><span class="slider-val" id="l4-lookbackv">6</span></div>
+    <div class="slider-row"><label for="l4-pos">Window start</label><input type="range" id="l4-pos" min="0" max="20" step="1" value="4"><span class="slider-val" id="l4-posv">Day 5</span></div>
+    <div class="toggle-row">
+      <div class="toggle-switch" id="l4-leak-toggle"></div>
+      <span id="l4-leak-label" style="font-size:.86rem;color:var(--text-dim);">Include leak (incorrect): off</span>
+    </div>
+    <svg class="scatter" id="l4-window-svg" viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="legend">
+      <span><span class="dot" style="background:#17d9a3"></span>Input window (X)</span>
+      <span><span class="dot" style="background:#f2b632"></span>Target (y)</span>
+      <span><span class="dot" style="background:#ff5d5d"></span>Target leaked into window</span>
+    </div>
+    <p id="l4-valid" style="font-family:var(--mono);font-size:.86rem;margin-top:10px;color:var(--teal);">&ndash;</p>
+  </div>
+
+  <h3>Is the improvement worth it?</h3>
+  <p>Even when a Bidirectional layer is applied correctly, its payoff on numeric price or return sequences tends to be smaller than on text, where a word's meaning often depends heavily on words that come later in the sentence. A day's price move has less of that kind of long-range, non-local structure for a backward pass to exploit. The only reliable way to know if it helps for a given series is to test it — using the walk-forward validation from Lesson 2, comparing unidirectional and bidirectional versions of the same architecture — rather than assuming bidirectional is strictly better.</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="panel-kicker">Try it</span>
+      <h4>Unidirectional vs. bidirectional, side by side</h4>
+      <p>The bidirectional model gets a small fixed skill bonus to represent the extra context it can extract from the window. Watch how that gap narrows or widens as volatility changes.</p>
+    </div>
+    <div class="slider-row"><label for="l4-vol">Daily volatility</label><input type="range" id="l4-vol" min="0.5" max="8" step="0.5" value="3"><span class="slider-val" id="l4-volv">3.0%</span></div>
+    <div class="slider-row"><label for="l4-skill">Base model skill</label><input type="range" id="l4-skill" min="0" max="0.85" step="0.01" value="0.3"><span class="slider-val" id="l4-skillv">30%</span></div>
+    <canvas id="l4-canvas" width="640" height="220"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:#8891a0"></span>Actual synthetic BTC price</span>
+      <span><span class="dot" style="background:#6f8cff"></span>Unidirectional LSTM</span>
+      <span><span class="dot" style="background:#17d9a3"></span>Bidirectional LSTM</span>
+    </div>
+    <div class="calc-readout">
+      <div><span class="readout-label">RMSE — unidirectional</span><span class="readout-value" id="l4-rmse-uni">&ndash;</span></div>
+      <div><span class="readout-label">RMSE — bidirectional</span><span class="readout-value" id="l4-rmse-bi">&ndash;</span></div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-title">Practical guidance</span>
+    <p>Default to a unidirectional model for forecasting tasks. Reach for Bidirectional only after a walk-forward comparison shows a real, repeatable improvement — the extra parameters are a cost you pay whether or not they buy you anything.</p>
+  </div>
+</template>
+
+<script>
+(function(){
+  "use strict";
+  var app = document.getElementById('app');
+  var STORAGE_KEY = 'dlf-m5-progress';
+
+  function getProgress(){
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    catch(e){ return {}; }
+  }
+  function setProgress(id, val){
+    var p = getProgress();
+    p[id] = val;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch(e){}
+  }
+  function el(id){ return document.getElementById(id); }
+
+  function seededRandom(seed){
+    var s = seed;
+    return function(){
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+  }
+
+  /* ---------------- generic value-slider builder ---------------- */
+  function buildValueSliders(wrapId, values, prefix, min, max, step, labelPrefix, onChange){
+    var wrap = el(wrapId);
+    if(!wrap) return;
+    var html = '';
+    values.forEach(function(v,i){
+      html += '<div class="slider-row"><label for="'+prefix+i+'">'+labelPrefix+(i+1)+'</label>' +
+        '<input type="range" id="'+prefix+i+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'">' +
+        '<span class="slider-val" id="'+prefix+i+'v">'+v.toFixed(1)+'</span></div>';
+    });
+    wrap.innerHTML = html;
+    values.forEach(function(v,i){
+      el(prefix+i).addEventListener('input', function(){
+        var val = +el(prefix+i).value;
+        values[i] = val;
+        el(prefix+i+'v').textContent = val.toFixed(1);
+        onChange();
+      });
+    });
+  }
+
+  /* ---------------- shared forecasting helpers (lessons 2 & 4) ---------------- */
+  function buildShocks(n, seed){
+    var rand = seededRandom(seed);
+    var arr = [];
+    for(var i=0;i<n;i++) arr.push(rand()*2-1);
+    return arr;
+  }
+  function seriesFromShocks(shocks, vol, base){
+    var series = [base];
+    for(var i=0;i<shocks.length;i++){
+      series.push(series[i]*(1+shocks[i]*vol/100));
+    }
+    return series;
+  }
+  function predictWithSkill(series, skill){
+    var pred = [];
+    for(var t=1;t<series.length;t++){
+      var change = series[t]-series[t-1];
+      pred.push(series[t-1] + skill*change);
+    }
+    return pred;
+  }
+  function rmseOf(actual, pred){
+    var sum = 0;
+    for(var i=0;i<actual.length;i++){ var d=actual[i]-pred[i]; sum += d*d; }
+    return Math.sqrt(sum/actual.length);
+  }
+  function directionAccuracy(series, pred){
+    var correct=0, total=0;
+    for(var t=1;t<series.length;t++){
+      var actualDir = Math.sign(series[t]-series[t-1]);
+      var predDir = Math.sign(pred[t-1]-series[t-1]);
+      if(actualDir!==0 && predDir!==0){ total++; if(actualDir===predDir) correct++; }
+    }
+    return total ? (correct/total*100) : 0;
+  }
+  function drawForecastChart(canvasId, series, lines){
+    var canvas = el(canvasId);
+    if(!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = 'rgba(232,234,238,0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(48,10); ctx.lineTo(48,h-24); ctx.lineTo(w-10,h-24); ctx.stroke();
+
+    var all = series.slice();
+    lines.forEach(function(l){ all = all.concat(l.values); });
+    var minV = Math.min.apply(null, all), maxV = Math.max.apply(null, all);
+    if(maxV-minV < 1e-6){ maxV += 1; minV -= 1; }
+    var plotW = w-62, plotH = h-44;
+    var n = series.length;
+    function X(i){ return 48 + i/(n-1)*plotW; }
+    function Y(v){ return (h-24) - (v-minV)/(maxV-minV)*plotH; }
+
+    ctx.strokeStyle = 'rgba(232,234,238,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    series.forEach(function(v,i){
+      var x = X(i), y = Y(v);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    lines.forEach(function(l){
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      l.values.forEach(function(v,i){
+        var x = X(i+1), y = Y(v);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    });
+  }
+
+  /* ---------------- lesson metadata + quizzes ---------------- */
+  var LESSONS = [
+    {
+      id:1, pill:'Gated Cells',
+      title:'GRUs and LSTM',
+      keywords:'Forget / Input / Output Gates · Cell State · GRU Reset &amp; Update Gates',
+      blurb:'Open up the LSTM cell and see exactly how its gates decide what to keep, and how a GRU reaches the same idea with fewer moving parts.',
+      init: initLesson1,
+      quiz:[
+        {q:'What does the forget gate ft control inside an LSTM cell?',
+         options:['How much of the current input xt is used','How much of the previous cell state c(t-1) carries forward into the new cell state','The learning rate for that timestep','Whether the layer uses tanh or sigmoid activations'], correct:1,
+         explain:'The forget gate is a value between 0 and 1 that scales how much of the previous cell state survives into the current step\'s cell state.'},
+        {q:'Why does the additive update ct = ft&middot;c(t-1) + it&middot;c&#771;t help with vanishing gradients compared to the vanilla RNN recurrence?',
+         options:['It uses a bigger learning rate automatically','The gradient of a sum with respect to either term is 1, so information is not repeatedly multiplied by the same weight at every step the way it is in a vanilla RNN','It removes the need for backpropagation entirely','It only works when the sequence is short'], correct:1,
+         explain:'A vanilla RNN repeatedly multiplies by the same recurrent weight; the additive cell-state update lets gradients pass through steps largely unchanged when the forget gate stays near 1.'},
+        {q:'How does a GRU differ structurally from an LSTM?',
+         options:['A GRU has more gates than an LSTM','A GRU merges the cell state and hidden state into one, and uses two gates (reset, update) instead of LSTM\'s three (forget, input, output)','A GRU cannot be used for time series data','A GRU does not use gates at all'], correct:1,
+         explain:'GRU simplifies LSTM by combining the two states into one and reducing the gating mechanism to a reset gate and an update gate.'}
+      ]
+    },
+    {
+      id:2, pill:'Application',
+      title:'LSTMs for Predicting BTC Prices',
+      keywords:'Naive Baseline · Returns vs. Price Level · Walk-Forward Validation',
+      blurb:'Apply gated recurrent layers to Bitcoin\'s volatile price series, and learn why RMSE alone can be a misleading scoreboard.',
+      init: initLesson2,
+      quiz:[
+        {q:'Why can a model that beats the naive-persistence baseline on RMSE of the raw price still be useless for trading?',
+         options:['RMSE cannot be computed on price data','Raw price level is dominated by the trivial "tomorrow &asymp; today" pattern, so a low RMSE does not guarantee the model gets the direction of the next move right', 'Naive persistence is always the best possible forecast', 'RMSE only applies to classification tasks'], correct:1,
+         explain:'Because consecutive prices are usually close together, RMSE on price levels can look good even when the model has no real skill at predicting whether the price goes up or down.'},
+        {q:'What problem does predicting returns (or log-returns) instead of the raw price level address?',
+         options:['It makes the model train faster on any hardware','It removes most of the trivial persistence structure from the target, forcing the model to learn an actual predictive signal rather than coasting on "tomorrow &asymp; today"','It eliminates the need for a train/test split','It guarantees higher directional accuracy'], correct:1,
+         explain:'Differencing the series into returns strips out the dominant near-constant component, leaving a target where genuine predictive skill actually shows up in the error metric.'},
+        {q:'Why is standard shuffled k-fold cross-validation inappropriate for a time series like BTC prices, and what does walk-forward validation do instead?',
+         options:['k-fold is inappropriate because it is too slow; walk-forward is only used for speed', 'Shuffling would let the model train on future data to predict the past; walk-forward validation instead slides the training window forward in time, always testing on the period right after it', 'k-fold cannot be implemented for numeric data', 'There is no difference between the two methods'], correct:1,
+         explain:'Shuffling ignores time order and can leak future information into training; walk-forward validation preserves chronological order by always testing on data that comes after the training window.'}
+      ]
+    },
+    {
+      id:3, pill:'Deep Architectures',
+      title:'Deep and Bidirectional LSTMs',
+      keywords:'Stacked LSTMs · return_sequences · Bidirectional Wrapper',
+      blurb:'Stack recurrent layers for more abstract temporal features, and wrap them to read a sequence in both directions.',
+      init: initLesson3,
+      quiz:[
+        {q:'What must every stacked recurrent layer except the last one do, and why?',
+         options:['Use a smaller number of units than the layer before it', 'Set return_sequences=True, because the next recurrent layer needs a full sequence of outputs to process, not just a single final hidden state', 'Use a different activation function than the final layer', 'Freeze its weights during training'], correct:1,
+         explain:'Only the very last recurrent layer can safely return just the final hidden state; every layer feeding into another recurrent layer must pass along the full sequence.'},
+        {q:'What does a Bidirectional wrapper actually do?',
+         options:['It doubles the sequence length automatically', 'It runs two copies of a recurrent layer over the same input window — one reading forward, one reading backward — and concatenates their outputs at each timestep', 'It removes the need for gates entirely', 'It replaces the cell state with a convolution'], correct:1,
+         explain:'Bidirectional processes the same fixed window in both directions, giving the layer access to earlier and later parts of that window at every timestep.'},
+        {q:'Why does depth typically increase training difficulty in RNNs beyond the raw extra compute cost?',
+         options:['Deeper networks always overfit no matter what', 'The vanishing/exploding gradient problem compounds across both layer depth and unrolled timesteps, making optimization harder', 'Adding layers removes the need for an optimizer', 'Stacked layers cannot use the same unit count'], correct:1,
+         explain:'Gradients already shrink or grow across a long unrolled sequence; stacking more layers adds another dimension along which that same instability can compound.'}
+      ]
+    },
+    {
+      id:4, pill:'Application',
+      title:'Bidirectional LSTMs and BTC Prices',
+      keywords:'Window Boundary · Look-Ahead Bias · Marginal Benefit',
+      blurb:'Pin down exactly where bidirectional processing is safe versus where it quietly leaks the future, and test whether it is worth the extra parameters.',
+      init: initLesson4,
+      quiz:[
+        {q:'Why is a Bidirectional LSTM applied within a fixed, already-observed lookback window not automatically a case of look-ahead bias?',
+         options:['Because Bidirectional layers cannot be used for time series at all', 'Because both its forward and backward passes only read timesteps already inside the window — data already available at prediction time — never the target or anything beyond the window', 'Because look-ahead bias only applies to classification problems', 'Because the backward pass is discarded before training'], correct:1,
+         explain:'The boundary that matters is the edge of the window, not the direction the model reads it in; bidirectional never touches the target itself.'},
+        {q:'Which of these is an example of genuine look-ahead leakage this lesson warns about?',
+         options:['Using a Bidirectional LSTM instead of a unidirectional one', 'A centered rolling-average feature computed using values from both before and after the point being predicted', 'Setting return_sequences=True on a stacked layer', 'Using more than one LSTM layer'], correct:1,
+         explain:'A centered rolling average uses future values relative to the target, which is a genuine leakage source — unlike bidirectional processing confined to the input window.'},
+        {q:'Why might bidirectional processing offer a smaller benefit for numeric price or return sequences than it does for text?',
+         options:['Numeric sequences cannot be processed by Bidirectional layers', 'Price and return sequences generally have less long-range, non-local structure for a backward pass to exploit than language does, so the gain should be verified empirically rather than assumed', 'Bidirectional layers only support word embeddings as input', 'Text data is always shorter than price data'], correct:1,
+         explain:'Language often depends heavily on later words for meaning; price series usually don\'t have that kind of structure, so any benefit should be confirmed with walk-forward validation rather than assumed.'}
+      ]
+    }
+  ];
+
+  /* ---------------- router ---------------- */
+  function render(){
+    var hash = location.hash.replace('#','');
+    if(hash.indexOf('lesson-') === 0){
+      var n = parseInt(hash.split('-')[1], 10);
+      renderLesson(n);
+    } else {
+      renderOverview();
+    }
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', render);
+
+  /* ---------------- overview page ---------------- */
+  function renderOverview(){
+    var progress = getProgress();
+    var completed = LESSONS.filter(function(l){ return !!progress[l.id]; }).length;
+    var pct = Math.round((completed / LESSONS.length) * 100);
+
+    var nodesHtml = LESSONS.map(function(l, i){
+      var done = !!progress[l.id];
+      return (
+        '<div class="net-line"><span class="net-pulse" style="animation-delay:' + (i*0.4) + 's"></span></div>' +
+        '<a class="net-node lesson-node' + (done ? ' is-complete' : '') + '" href="#lesson-' + l.id + '">' +
+          '<div class="net-dot neuron">' + (done ? '&#10003;' : String(l.id).padStart(2,'0')) + '</div>' +
+          '<div class="lesson-node-body">' +
+            '<span class="lesson-node-tag">' + l.pill + ' &middot; ' + l.keywords + '</span>' +
+            '<h3>' + l.title + '</h3>' +
+            '<p>' + l.blurb + '</p>' +
+          '</div>' +
+        '</a>'
+      );
+    }).join('');
+
+    app.innerHTML =
+      '<header class="topbar">' +
+        '<span class="brand"><span class="brand-mark">&Sigma;</span><span>Deep Learning in Finance</span></span>' +
+      '</header>' +
+      '<main class="hero">' +
+        '<p class="eyebrow">Module 05 &middot; Deep Learning in Finance</p>' +
+        '<h1>Stock Timing Strategies With Memory Under Modern Recurrent Neural Networks</h1>' +
+        '<p class="hero-sub">Go inside the gates that let LSTMs and GRUs remember, apply them to Bitcoin\'s volatile price series, then stack and reverse them with deep and bidirectional architectures — and learn where bidirectional processing helps versus where it quietly leaks the future.</p>' +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<p class="progress-label">' + completed + ' / ' + LESSONS.length + ' lessons completed</p>' +
+      '</main>' +
+      '<section class="network">' +
+        '<div class="net-node net-endpoint"><div class="net-dot io"></div><span>BTC price sequence, lookback window</span></div>' +
+        nodesHtml +
+        '<div class="net-line"><span class="net-pulse" style="animation-delay:1.6s"></span></div>' +
+        '<div class="net-node net-endpoint"><div class="net-dot io out"></div><span>Next-step BTC forecast + timing signal</span></div>' +
+      '</section>' +
+      '<footer class="site-footer">Module 5 of the Deep Learning in Finance series &middot; progress is saved in this browser only.</footer>';
+  }
+
+  /* ---------------- lesson page ---------------- */
+  function renderLesson(n){
+    var lesson = LESSONS[n - 1];
+    if(!lesson){ location.hash = ''; return; }
+    var progress = getProgress();
+    var isComplete = !!progress[lesson.id];
+    var tpl = document.getElementById('tpl-lesson-' + lesson.id);
+    var contentHtml = tpl ? tpl.innerHTML : '';
+
+    var prevBtn = n > 1 ? '<a class="btn btn-ghost" href="#lesson-' + (n-1) + '">&larr; Previous</a>' : '<span></span>';
+    var nextBtn = n < LESSONS.length
+      ? '<a class="btn btn-ghost" href="#lesson-' + (n+1) + '">Next &rarr;</a>'
+      : '<a class="btn btn-ghost" href="#overview">Back to overview &rarr;</a>';
+
+    app.innerHTML =
+      '<header class="topbar">' +
+        '<a class="brand" href="#overview"><span class="brand-mark">&Sigma;</span><span>Deep Learning in Finance</span></a>' +
+        '<div class="topbar-progress">Lesson ' + lesson.id + ' of ' + LESSONS.length + '</div>' +
+      '</header>' +
+      '<main class="lesson-shell">' +
+        '<a class="back-link" href="#overview">&larr; Module overview</a>' +
+        '<p class="eyebrow">' + lesson.pill + '</p>' +
+        '<h1>' + lesson.title + '</h1>' +
+        '<p class="hero-sub">' + lesson.blurb + '</p>' +
+        '<div class="lesson-content">' + contentHtml + '</div>' +
+        '<section class="quiz-section">' +
+          '<h2>Check your understanding</h2>' +
+          '<div class="quiz-list">' + renderQuiz(lesson.quiz) + '</div>' +
+        '</section>' +
+        '<div class="lesson-nav">' +
+          '<button class="btn ' + (isComplete ? 'btn-complete' : 'btn-primary') + '" id="mark-complete" type="button">' + (isComplete ? 'Completed &#10003;' : 'Mark lesson complete') + '</button>' +
+          '<div class="lesson-nav-arrows">' + prevBtn + nextBtn + '</div>' +
+        '</div>' +
+      '</main>';
+
+    var completeBtn = el('mark-complete');
+    completeBtn.addEventListener('click', function(){
+      var p = getProgress();
+      var nowComplete = !p[lesson.id];
+      setProgress(lesson.id, nowComplete);
+      completeBtn.innerHTML = nowComplete ? 'Completed &#10003;' : 'Mark lesson complete';
+      completeBtn.classList.toggle('btn-complete', nowComplete);
+      completeBtn.classList.toggle('btn-primary', !nowComplete);
+    });
+
+    initQuiz(document.querySelector('.quiz-list'), lesson.quiz);
+    if(typeof lesson.init === 'function') lesson.init();
+  }
+
+  /* ---------------- quiz engine ---------------- */
+  function renderQuiz(quiz){
+    return quiz.map(function(q, qi){
+      var opts = q.options.map(function(opt, oi){
+        return '<button class="quiz-option" data-oi="' + oi + '">' + opt + '</button>';
+      }).join('');
+      return (
+        '<div class="quiz-q" data-qi="' + qi + '">' +
+          '<p class="quiz-question">' + (qi+1) + '. ' + q.q + '</p>' +
+          '<div class="quiz-options">' + opts + '</div>' +
+          '<p class="quiz-explain" hidden></p>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function initQuiz(container, quiz){
+    if(!container) return;
+    var blocks = container.querySelectorAll('.quiz-q');
+    blocks.forEach(function(block, qi){
+      var q = quiz[qi];
+      var explain = block.querySelector('.quiz-explain');
+      var options = block.querySelectorAll('.quiz-option');
+      options.forEach(function(btn, oi){
+        btn.addEventListener('click', function(){
+          if(block.classList.contains('answered')) return;
+          block.classList.add('answered');
+          options.forEach(function(b, i){
+            if(i === q.correct) b.classList.add('correct');
+            else if(i === oi) b.classList.add('incorrect');
+          });
+          explain.textContent = (oi === q.correct ? 'Correct — ' : 'Not quite — ') + q.explain;
+          explain.hidden = false;
+        });
+      });
+    });
+  }
+
+  /* ================= Lesson 1: cell state memory tracker ================= */
+  var l1Candidates = [1.5, -1.2, 0.8, 1.0, -0.6, 1.3];
+
+  function computeL1Cell(){
+    var ft = +el('l1-forget').value;
+    var it = +el('l1-input').value;
+    var cs = [0];
+    var naive = [];
+    for(var t=0;t<l1Candidates.length;t++){
+      var c = ft*cs[t] + it*l1Candidates[t];
+      cs.push(c);
+      naive.push(l1Candidates[t]);
+    }
+    return { cs: cs, naive: naive };
+  }
+
+  function drawL1CellChart(cs, naive){
+    var canvas = el('l1-canvas');
+    if(!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = 'rgba(232,234,238,0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(40,10); ctx.lineTo(40,h-24); ctx.lineTo(w-10,h-24); ctx.stroke();
+
+    var plotW = w-60, plotH = h-44;
+    var all = cs.concat(naive).concat([1]);
+    var maxAbs = Math.max.apply(null, all.map(Math.abs));
+    var n = cs.length;
+
+    function X(i){ return 40 + i/(n-1)*plotW; }
+    function Y(v){ return (h-24) - ((v/maxAbs+1)/2)*plotH; }
+
+    ctx.strokeStyle = '#6f8cff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    naive.forEach(function(v,i){ ctx.lineTo(X(i+1), Y(v)); });
+    ctx.stroke();
+
+    ctx.strokeStyle = '#17d9a3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    cs.forEach(function(v,i){
+      var x = X(i), y = Y(v);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    cs.forEach(function(v,i){
+      ctx.fillStyle = '#f2b632';
+      ctx.beginPath();
+      ctx.arc(X(i), Y(v), 4, 0, Math.PI*2);
+      ctx.fill();
+    });
+  }
+
+  function updateL1(){
+    el('l1-forgetv').textContent = (+el('l1-forget').value).toFixed(2);
+    el('l1-inputv').textContent = (+el('l1-input').value).toFixed(2);
+    var r = computeL1Cell();
+    drawL1CellChart(r.cs, r.naive);
+    var ft = +el('l1-forget').value;
+    var horizon = ft >= 0.999 ? '&infin;' : (1/(1-ft)).toFixed(1) + ' steps';
+    el('l1-cellval').textContent = r.cs[r.cs.length-1].toFixed(2);
+    el('l1-horizon').innerHTML = horizon;
+  }
+
+  function initLesson1(){
+    buildValueSliders('l1-candidates', l1Candidates, 'l1-c', -2, 2, 0.1, 'c\u0303', updateL1);
+    ['l1-forget','l1-input'].forEach(function(id){
+      var input = el(id);
+      if(input) input.addEventListener('input', updateL1);
+    });
+    updateL1();
+  }
+
+  /* ================= Lesson 2: naive vs. model + walk-forward folds ================= */
+  var l2Shocks = null;
+
+  function updateL2(){
+    var vol = +el('l2-vol').value;
+    el('l2-volv').textContent = vol.toFixed(1) + '%';
+    var skill = +el('l2-skill').value;
+    el('l2-skillv').textContent = Math.round(skill*100) + '%';
+
+    var series = seriesFromShocks(l2Shocks, vol, 100);
+    var naive = series.slice(0, series.length-1);
+    var model = predictWithSkill(series, skill);
+    var actualTail = series.slice(1);
+
+    drawForecastChart('l2-canvas', series, [
+      { values: naive, color: '#6f8cff' },
+      { values: model, color: '#17d9a3' }
+    ]);
+
+    el('l2-rmse-naive').textContent = rmseOf(actualTail, naive).toFixed(2);
+    el('l2-rmse-model').textContent = rmseOf(actualTail, model).toFixed(2);
+    el('l2-diracc').textContent = directionAccuracy(series, model).toFixed(0) + '%';
+  }
+
+  var l2FoldExpanding = false;
+  var L2_FOLD_TOTAL = 100;
+
+  function computeL2Folds(trainSize, stepSize, expanding){
+    var folds = [];
+    var start = 0, trainEnd = trainSize;
+    while(trainEnd + stepSize <= L2_FOLD_TOTAL){
+      folds.push({
+        trainStart: expanding ? 0 : start,
+        trainEnd: trainEnd,
+        testStart: trainEnd,
+        testEnd: trainEnd + stepSize
+      });
+      start += stepSize;
+      trainEnd = expanding ? (trainEnd + stepSize) : (start + trainSize);
+    }
+    return folds;
+  }
+
+  function renderL2Folds(){
+    var trainSize = +el('l2-trainsize').value;
+    el('l2-trainsizev').textContent = trainSize;
+    var stepSize = +el('l2-stepsize').value;
+    el('l2-stepsizev').textContent = stepSize;
+
+    var folds = computeL2Folds(trainSize, stepSize, l2FoldExpanding);
+    var svg = el('l2-fold-svg');
+    var W = 720, H = Math.max(80, folds.length*26 + 20);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var innerW = W - 20;
+    var html = '';
+    folds.forEach(function(f, i){
+      var y = 10 + i*26;
+      var trainX = 10 + f.trainStart/L2_FOLD_TOTAL*innerW;
+      var trainW = (f.trainEnd - f.trainStart)/L2_FOLD_TOTAL*innerW;
+      var testX = 10 + f.testStart/L2_FOLD_TOTAL*innerW;
+      var testW = (f.testEnd - f.testStart)/L2_FOLD_TOTAL*innerW;
+      html += '<rect x="'+trainX+'" y="'+y+'" width="'+trainW+'" height="16" fill="#6f8cff" opacity="0.55" rx="3"/>';
+      html += '<rect x="'+testX+'" y="'+y+'" width="'+testW+'" height="16" fill="#f2b632" rx="3"/>';
+    });
+    svg.innerHTML = html;
+    el('l2-nfolds').textContent = folds.length;
+  }
+
+  function initL2Folds(){
+    l2FoldExpanding = false;
+    var toggle = el('l2-fold-toggle');
+    toggle.classList.remove('on');
+    el('l2-fold-label').textContent = 'Window: rolling';
+    toggle.addEventListener('click', function(){
+      l2FoldExpanding = !l2FoldExpanding;
+      toggle.classList.toggle('on', l2FoldExpanding);
+      el('l2-fold-label').textContent = 'Window: ' + (l2FoldExpanding ? 'expanding' : 'rolling');
+      renderL2Folds();
+    });
+    el('l2-trainsize').addEventListener('input', renderL2Folds);
+    el('l2-stepsize').addEventListener('input', renderL2Folds);
+    renderL2Folds();
+  }
+
+  function initLesson2(){
+    l2Shocks = buildShocks(39, 7);
+    el('l2-vol').addEventListener('input', updateL2);
+    el('l2-skill').addEventListener('input', updateL2);
+    updateL2();
+    initL2Folds();
+  }
+
+  /* ================= Lesson 3: depth / direction explorer ================= */
+  var l3Bidir = false;
+
+  function lstmParams(units, inputDim){
+    return 4*units*(inputDim + units + 1);
+  }
+
+  function computeL3(){
+    var depth = +el('l3-depth').value;
+    var units = 32;
+    var inputDim = 1;
+    var total = 0;
+    var rows = [];
+    for(var i=0;i<depth;i++){
+      var layerParams = lstmParams(units, inputDim);
+      var count = l3Bidir ? layerParams*2 : layerParams;
+      total += count;
+      rows.push({ layer: i+1, count: count });
+      inputDim = l3Bidir ? units*2 : units;
+    }
+    var denseParams = inputDim + 1;
+    total += denseParams;
+    return { depth: depth, rows: rows, denseParams: denseParams, total: total };
+  }
+
+  function renderL3(){
+    el('l3-depthv').textContent = el('l3-depth').value;
+    var r = computeL3();
+    var wrap = el('l3-diagram');
+    var html = '';
+    r.rows.forEach(function(row, i){
+      html += '<div class="chain-row">';
+      html += '<div class="chain-node">Layer ' + row.layer + ': LSTM(32)' + (l3Bidir ? ' \u21c4 bidirectional' : ' \u2192 forward only') + '</div>';
+      html += '</div>';
+      if(i < r.rows.length-1) html += '<div class="chain-row"><span class="chain-arrow">\u2193</span></div>';
+    });
+    html += '<div class="chain-row"><span class="chain-arrow">\u2193</span></div>';
+    html += '<div class="chain-row"><div class="chain-node" style="color:var(--amber);border-color:var(--amber);">Dense(1)</div></div>';
+    wrap.innerHTML = html;
+    el('l3-total-params').textContent = r.total.toLocaleString();
+    el('l3-dense-params').textContent = r.denseParams.toLocaleString();
+  }
+
+  var L3_CODE = {
+    stacked:
+"model = keras.Sequential([\n" +
+"    keras.layers.Input(shape=(lookback, n_features)),\n" +
+"    keras.layers.LSTM(32, return_sequences=True),\n" +
+"    keras.layers.LSTM(32),\n" +
+"    keras.layers.Dense(1)\n" +
+"])\n" +
+"model.compile(optimizer='adam', loss='mse')",
+    bidir:
+"model = keras.Sequential([\n" +
+"    keras.layers.Input(shape=(lookback, n_features)),\n" +
+"    keras.layers.Bidirectional(keras.layers.LSTM(32)),\n" +
+"    keras.layers.Dense(1)\n" +
+"])\n" +
+"model.compile(optimizer='adam', loss='mse')",
+    deepbidir:
+"model = keras.Sequential([\n" +
+"    keras.layers.Input(shape=(lookback, n_features)),\n" +
+"    keras.layers.Bidirectional(keras.layers.LSTM(32, return_sequences=True)),\n" +
+"    keras.layers.Bidirectional(keras.layers.LSTM(32)),\n" +
+"    keras.layers.Dense(1)\n" +
+"])\n" +
+"model.compile(optimizer='adam', loss='mse')"
+  };
+
+  function initL3CodeTabs(){
+    var map = {
+      'l3-code-stacked': L3_CODE.stacked,
+      'l3-code-bidir': L3_CODE.bidir,
+      'l3-code-deepbidir': L3_CODE.deepbidir
+    };
+    Object.keys(map).forEach(function(id){
+      var node = el(id);
+      if(node) node.textContent = map[id];
+    });
+    document.querySelectorAll('.copy-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var targetId = btn.getAttribute('data-copy-target');
+        var text = map[targetId] || '';
+        var done = function(){
+          var original = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(function(){ btn.textContent = original; }, 1400);
+        };
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(done).catch(done);
+        } else {
+          done();
+        }
+      });
+    });
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var target = btn.getAttribute('data-tab');
+        tabBtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+        document.querySelectorAll('.tab-panel').forEach(function(panel){
+          panel.classList.toggle('active', panel.getAttribute('data-panel') === target);
+        });
+      });
+    });
+  }
+
+  function initLesson3(){
+    l3Bidir = false;
+    el('l3-depth').addEventListener('input', renderL3);
+    var toggle = el('l3-bidir-toggle');
+    toggle.classList.remove('on');
+    el('l3-bidir-label').textContent = 'Bidirectional: off';
+    toggle.addEventListener('click', function(){
+      l3Bidir = !l3Bidir;
+      toggle.classList.toggle('on', l3Bidir);
+      el('l3-bidir-label').textContent = 'Bidirectional: ' + (l3Bidir ? 'on' : 'off');
+      renderL3();
+    });
+    renderL3();
+    initL3CodeTabs();
+  }
+
+  /* ================= Lesson 4: window boundary checker + uni vs bidir ================= */
+  var l4Series = null;
+  var l4Leak = false;
+
+  function buildL4Series(){
+    var rand = seededRandom(19);
+    var series = [];
+    var price = 100;
+    for(var i=0;i<30;i++){
+      price += (rand()*2-1)*2;
+      series.push(price);
+    }
+    return series;
+  }
+
+  function renderL4Window(){
+    var lookback = +el('l4-lookback').value;
+    el('l4-lookbackv').textContent = lookback;
+    var posSlider = el('l4-pos');
+    var maxPos = l4Series.length - lookback - 1;
+    posSlider.max = maxPos;
+    var pos = Math.min(+posSlider.value, maxPos);
+    posSlider.value = pos;
+    el('l4-posv').textContent = 'Day ' + (pos+1);
+
+    var svg = el('l4-window-svg');
+    var W = 720, H = 200, n = l4Series.length;
+    var minP = Math.min.apply(null, l4Series), maxP = Math.max.apply(null, l4Series);
+    function X(i){ return 10 + i/(n-1)*(W-20); }
+    function Y(v){ return 10 + (maxP-v)/(maxP-minP)*(H-20); }
+    var pts = l4Series.map(function(v,i){ return X(i)+','+Y(v); }).join(' ');
+    var targetIdx = pos + lookback;
+
+    var dots = l4Series.map(function(v,i){
+      var inWindow = i>=pos && i<pos+lookback;
+      var isTarget = i===targetIdx;
+      var isLeaked = l4Leak && isTarget;
+      var color;
+      if(isLeaked) color = '#ff5d5d';
+      else if(isTarget) color = '#f2b632';
+      else if(inWindow) color = '#17d9a3';
+      else color = '#5b6373';
+      var r = (isTarget || inWindow) ? 4.5 : 2.5;
+      return '<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="'+r+'" fill="'+color+'"/>';
+    }).join('');
+    svg.innerHTML = '<polyline points="'+pts+'" fill="none" stroke="#242a33" stroke-width="1.5"/>' + dots;
+
+    var validEl = el('l4-valid');
+    if(l4Leak){
+      validEl.textContent = 'Invalid — the window has been extended to reach the target day itself.';
+      validEl.style.color = 'var(--red)';
+    } else {
+      validEl.textContent = 'Valid — the target day sits outside the input window, in either direction.';
+      validEl.style.color = 'var(--teal)';
+    }
+  }
+
+  function initL4Window(){
+    l4Series = buildL4Series();
+    l4Leak = false;
+    el('l4-lookback').addEventListener('input', renderL4Window);
+    el('l4-pos').addEventListener('input', renderL4Window);
+    var toggle = el('l4-leak-toggle');
+    toggle.classList.remove('on');
+    el('l4-leak-label').textContent = 'Include leak (incorrect): off';
+    toggle.addEventListener('click', function(){
+      l4Leak = !l4Leak;
+      toggle.classList.toggle('on', l4Leak);
+      el('l4-leak-label').textContent = 'Include leak (incorrect): ' + (l4Leak ? 'on' : 'off');
+      renderL4Window();
+    });
+    renderL4Window();
+  }
+
+  var l4Shocks = null;
+
+  function updateL4Compare(){
+    var vol = +el('l4-vol').value;
+    el('l4-volv').textContent = vol.toFixed(1) + '%';
+    var skill = +el('l4-skill').value;
+    el('l4-skillv').textContent = Math.round(skill*100) + '%';
+
+    var series = seriesFromShocks(l4Shocks, vol, 100);
+    var uniSkill = skill;
+    var biSkill = Math.min(1, skill + 0.15);
+    var uniPred = predictWithSkill(series, uniSkill);
+    var biPred = predictWithSkill(series, biSkill);
+    var actualTail = series.slice(1);
+
+    drawForecastChart('l4-canvas', series, [
+      { values: uniPred, color: '#6f8cff' },
+      { values: biPred, color: '#17d9a3' }
+    ]);
+
+    el('l4-rmse-uni').textContent = rmseOf(actualTail, uniPred).toFixed(2);
+    el('l4-rmse-bi').textContent = rmseOf(actualTail, biPred).toFixed(2);
+  }
+
+  function initL4Compare(){
+    l4Shocks = buildShocks(39, 13);
+    el('l4-vol').addEventListener('input', updateL4Compare);
+    el('l4-skill').addEventListener('input', updateL4Compare);
+    updateL4Compare();
+  }
+
+  function initLesson4(){
+    initL4Window();
+    initL4Compare();
+  }
+
+  /* ---------------- boot ---------------- */
+  render();
+})();
+</script>
+</body>
+</html>
